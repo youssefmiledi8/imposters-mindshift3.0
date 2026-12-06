@@ -204,6 +204,39 @@ export interface Analytics {
   estimates_note: string;
 }
 
+export interface MeasurementRecord {
+  company: string;
+  model: string;
+  api_id: string;
+  host: string;
+  hardware: string;
+  size_class: string;
+  length_class: string;
+  output_tokens: number;
+  energy_wh: number;
+  energy_wh_min: number;
+  energy_wh_max: number;
+  energy_wh_std: number;
+  carbon_g: number;
+  water_site_ml: number;
+  water_source_ml: number;
+  pue: number;
+  carbon_g_per_kwh: number;
+  wue_site_l_per_kwh: number;
+  wue_source_l_per_kwh: number;
+  tokens_per_s: number;
+  ttft_s: number;
+  context_window_tokens: number;
+  intelligence_index: number | null;
+  is_outlier: boolean;
+}
+
+export interface MeasurementSample {
+  source: string;
+  total_records: number;
+  records: MeasurementRecord[];
+}
+
 export interface ModelInfo {
   id: string;
   input: number | null;

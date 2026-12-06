@@ -1,6 +1,6 @@
 import type {
   Analytics, EvalMode, Health, HistoryPage, Inference, Optimization, Preferences, Provider, Quality,
-  SettingsResponse, User,
+  MeasurementSample, SettingsResponse, User,
 } from "./types";
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ?? "";
@@ -99,6 +99,8 @@ export const api = {
   deleteHistory: (id: number) => request<void>(`/history/${id}`, { method: "DELETE" }),
   analytics: (period: string, provider?: string) =>
     request<Analytics>(`/analytics?period=${period}${provider ? `&provider=${provider}` : ""}`),
+  measurementSample: (count = 6) =>
+    request<MeasurementSample>(`/measurements/sample?count=${count}`),
 
   settings: () => request<SettingsResponse>("/settings"),
   patchSettings: (patch: Partial<Preferences>) =>

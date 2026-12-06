@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
-import { Activity, CloudFog, Coins, Droplets, Leaf, Zap } from "lucide-react";
+import { Activity, CloudFog, Coins, Droplets, Leaf, Shuffle, Zap } from "lucide-react";
 import { fmtBucket, fmtCarbon, fmtCompact, fmtEnergy, fmtInt, fmtUsd, fmtWater } from "@/lib/format";
 import type { SeriesPoint } from "@/lib/types";
+import { api } from "@/lib/api";
 import { useAnalytics, useSettings } from "@/hooks/queries";
 import { axisProps, chartTooltipStyle, EmptyState, EstimateBadge, Notice, PageHeader, StatCard } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,8 +22,14 @@ export default function EcoAnalytics() {
   const [period, setPeriod] = useState("month");
   const [provider, setProvider] = useState<string>("all");
   const [cumulative, setCumulative] = useState(false);
+  const [sampleVersion, setSampleVersion] = useState(0);
   const { data, isLoading, error } = useAnalytics(period, provider === "all" ? undefined : provider);
   const { data: settings } = useSettings();
+  const sample = useQuery({
+    queryKey: ["measurements", "sample", sampleVersion],
+    queryFn: () => api.measurementSample(),
+    refetchOnWindowFocus: false,
+  });
   const eco = settings?.preferences.eco;
 
   const series = useMemo(() => {
@@ -78,6 +87,68 @@ export default function EcoAnalytics() {
           </>
         )}
       </div>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1">
+              <CardTitle>Random measurements from the local dataset</CardTitle>
+              <CardDescription>
+                Samples come only from measurements_clean_nodate.csv and are separate from your saved prompt runs.
+              </CardDescription>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => setSampleVersion((version) => version + 1)}
+              disabled={sample.isFetching}>
+              <Shuffle />{sample.isFetching ? "Selecting…" : "New sample"}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {sample.error && <Notice tone="error">{(sample.error as Error).message}</Notice>}
+          {sample.isLoading ? <Skeleton className="h-40" /> : sample.data && (
+            <>
+              <p className="mb-3 text-xs text-muted-foreground">
+                {sample.data.records.length} random rows from {fmtInt(sample.data.total_records)} records in {sample.data.source}.
+                Outliers are marked; these are reference measurements, not estimates for your prompts.
+              </p>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Company / model</TableHead><TableHead>Hardware</TableHead><TableHead>Length</TableHead>
+                      <TableHead>Output tokens</TableHead><TableHead>Energy</TableHead><TableHead>Carbon</TableHead>
+                      <TableHead>Water (site / source)</TableHead><TableHead>Flag</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {sample.data.records.map((record, index) => (
+                      <TableRow key={`${record.api_id}-${record.length_class}-${index}`}>
+                        <TableCell>
+                          <div>{record.company}</div>
+                          <div className="font-mono text-[11px] text-muted-foreground">{record.model}</div>
+                        </TableCell>
+                        <TableCell className="text-xs">{record.hardware}</TableCell>
+                        <TableCell>{record.length_class}</TableCell>
+                        <TableCell>{fmtInt(record.output_tokens)}</TableCell>
+                        <TableCell>{fmtEnergy(record.energy_wh)}</TableCell>
+                        <TableCell>{fmtCarbon(record.carbon_g)}</TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {fmtWater(record.water_site_ml)} / {fmtWater(record.water_source_ml)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={record.is_outlier ? "warning" : "secondary"}>
+                            {record.is_outlier ? "Outlier" : "Normal"}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       {t && t.prompts_optimized === 0 ? (
         <div className="mt-6"><EmptyState icon={Leaf} title="No optimizations in this period">Change the period or optimize prompts in the Playground.</EmptyState></div>

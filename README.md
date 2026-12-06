@@ -21,6 +21,7 @@ compressed prompt ─► │ optimized response                                 
 | **Compression** (`compression_service.py`) | Runs the real `llmlingua.PromptCompressor(use_llmlingua2=True)` with a configurable target rate and a minimum-retention floor. Long prompts are split into chunks; protected spans never reach the model. A **constraint guard** maps the model's output back onto the original words and puts back any negation, number, modal constraint, identifier, named entity or user term the model dropped. The model loads lazily, is cached as a thread-safe singleton and can be warmed in the background. If it fails to load you get either an explicit 503 or a clearly labelled `rule_based_fallback` result. The prompt is never truncated as a stand-in. |
 | **Tokens** (`token_service.py`) | Exact counts from Gemini `countTokens` when a key is set. Otherwise a tiktoken `o200k_base` estimate, always labelled **Estimated**. After inference, the provider's own usage figures are stored and used. |
 | **Eco & cost** (`eco_service.py`) | Linear per-token energy model with PUE, water (on-site and optional off-site), carbon, and an uncertainty band. Input and output pricing are separate. All coefficients can be edited. See [docs/ECO_METHODOLOGY.md](docs/ECO_METHODOLOGY.md). |
+| **Environmental data sample** | Eco Analytics can display a fresh random sample of rows from the bundled `measurements_clean_nodate.csv`. These are reference measurements, separate from a user's prompt runs and eco estimates. |
 | **Providers** (`llm_service.py`) | Gemini (`generateContent`) and Groq (OpenAI-compatible), called over REST with httpx. Supports temperature, max tokens, system prompt and JSON mode. Includes timeouts, retry with backoff on 429/5xx, typed errors, latency measurement and provider usage. Model lists are fetched live. |
 | **Quality** (`quality_service.py`) | Sentence-Transformers similarity between the two responses. An LLM judge returns JSON scores for both responses plus violated instructions and contradictions. A structural check (no API call) tests whether constraints survived in the compressed prompt. Three cost modes: `full`, `economy`, `prompt_only`. Missing metrics are listed with the reason. |
 | **App** | Seven pages: Dashboard, Playground, Comparison (word diff that highlights removed text), Eco Analytics (day/week/month/year), Quality Evaluation, History (search, filters, compare two runs, delete), Settings (encrypted API keys, defaults, tokenization, eco coefficients, pricing overrides). |
@@ -133,6 +134,7 @@ frontend/
   src/components/      shadcn/ui primitives, layout, shared widgets (diff view, score ring, notices…)
   src/lib/             typed API client, types, formatters
 docs/                  API.md, ECO_METHODOLOGY.md, openapi.json
+backend/data/          measurements_clean_nodate.csv (local environmental reference data)
 ```
 
 ## Security

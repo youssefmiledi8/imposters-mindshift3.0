@@ -732,6 +732,56 @@
     }
    }
   },
+  "/api/measurements/sample": {
+   "get": {
+    "tags": [
+     "measurements"
+    ],
+    "summary": "Sample Measurements",
+    "operationId": "sample_measurements_api_measurements_sample_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "count",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 20,
+       "minimum": 1,
+       "default": 6,
+       "title": "Count"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeasurementSample"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/settings": {
    "get": {
     "tags": [
@@ -1476,6 +1526,167 @@
      "password"
     ],
     "title": "LoginRequest"
+   },
+   "MeasurementRecord": {
+    "properties": {
+     "company": {
+      "type": "string",
+      "title": "Company"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "api_id": {
+      "type": "string",
+      "title": "Api Id"
+     },
+     "host": {
+      "type": "string",
+      "title": "Host"
+     },
+     "hardware": {
+      "type": "string",
+      "title": "Hardware"
+     },
+     "size_class": {
+      "type": "string",
+      "title": "Size Class"
+     },
+     "length_class": {
+      "type": "string",
+      "title": "Length Class"
+     },
+     "output_tokens": {
+      "type": "integer",
+      "title": "Output Tokens"
+     },
+     "energy_wh": {
+      "type": "number",
+      "title": "Energy Wh"
+     },
+     "energy_wh_min": {
+      "type": "number",
+      "title": "Energy Wh Min"
+     },
+     "energy_wh_max": {
+      "type": "number",
+      "title": "Energy Wh Max"
+     },
+     "energy_wh_std": {
+      "type": "number",
+      "title": "Energy Wh Std"
+     },
+     "carbon_g": {
+      "type": "number",
+      "title": "Carbon G"
+     },
+     "water_site_ml": {
+      "type": "number",
+      "title": "Water Site Ml"
+     },
+     "water_source_ml": {
+      "type": "number",
+      "title": "Water Source Ml"
+     },
+     "pue": {
+      "type": "number",
+      "title": "Pue"
+     },
+     "carbon_g_per_kwh": {
+      "type": "number",
+      "title": "Carbon G Per Kwh"
+     },
+     "wue_site_l_per_kwh": {
+      "type": "number",
+      "title": "Wue Site L Per Kwh"
+     },
+     "wue_source_l_per_kwh": {
+      "type": "number",
+      "title": "Wue Source L Per Kwh"
+     },
+     "tokens_per_s": {
+      "type": "number",
+      "title": "Tokens Per S"
+     },
+     "ttft_s": {
+      "type": "number",
+      "title": "Ttft S"
+     },
+     "context_window_tokens": {
+      "type": "integer",
+      "title": "Context Window Tokens"
+     },
+     "intelligence_index": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Intelligence Index"
+     },
+     "is_outlier": {
+      "type": "boolean",
+      "title": "Is Outlier"
+     }
+    },
+    "type": "object",
+    "required": [
+     "company",
+     "model",
+     "api_id",
+     "host",
+     "hardware",
+     "size_class",
+     "length_class",
+     "output_tokens",
+     "energy_wh",
+     "energy_wh_min",
+     "energy_wh_max",
+     "energy_wh_std",
+     "carbon_g",
+     "water_site_ml",
+     "water_source_ml",
+     "pue",
+     "carbon_g_per_kwh",
+     "wue_site_l_per_kwh",
+     "wue_source_l_per_kwh",
+     "tokens_per_s",
+     "ttft_s",
+     "context_window_tokens",
+     "intelligence_index",
+     "is_outlier"
+    ],
+    "title": "MeasurementRecord"
+   },
+   "MeasurementSample": {
+    "properties": {
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "total_records": {
+      "type": "integer",
+      "title": "Total Records"
+     },
+     "records": {
+      "items": {
+       "$ref": "#/components/schemas/MeasurementRecord"
+      },
+      "type": "array",
+      "title": "Records"
+     }
+    },
+    "type": "object",
+    "required": [
+     "source",
+     "total_records",
+     "records"
+    ],
+    "title": "MeasurementSample"
    },
    "OptimizationOut": {
     "properties": {

@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, health, history, optimize, settings
+from app.api.routes import auth, health, history, measurements, optimize, settings
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
@@ -48,7 +48,7 @@ def create_app() -> FastAPI:
                        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
                        allow_headers=["Authorization", "Content-Type"])
     register_exception_handlers(app)
-    for r in (health.router, auth.router, optimize.router, history.router, settings.router):
+    for r in (health.router, auth.router, optimize.router, history.router, measurements.router, settings.router):
         app.include_router(r, prefix=s.api_prefix)
     return app
 

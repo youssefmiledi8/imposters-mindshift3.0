@@ -128,6 +128,9 @@ Returns `204`. Inference results, quality evaluations and eco metrics are delete
 ### `GET /analytics?period=day|week|month|year|all&provider=`
 Returns `totals` (counts, tokens, energy with its low/high band, water, carbon, cost, number of exact token counts and of provider-usage eco rows), `timeseries` (hour, day or month buckets, zero-filled), `by_provider`, `by_model`, `quality_averages` with `quality_samples`, `recent`, and `estimates_note`. All values come from stored rows. An empty account returns zeros.
 
+### `GET /measurements/sample?count=6`
+Returns between 1 and 20 randomly selected, distinct records from the local `backend/data/measurements_clean_nodate.csv` file. The response includes the source filename, total record count, and measurements; `intelligence_index` may be `null` and `is_outlier` marks flagged rows. This sample is reference data and is not mixed into a user's prompt history or eco estimates.
+
 ---
 
 ## Settings & providers
