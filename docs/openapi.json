@@ -1,0 +1,2399 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "PromptOptimizer AI",
+  "description": "LLM prompt compression (LLMLingua-2), token & cost accounting, environmental impact estimation and baseline-vs-optimized quality evaluation for Gemini and Groq.",
+  "version": "1.0.0"
+ },
+ "paths": {
+  "/api/health": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Health",
+    "operationId": "health_api_health_get",
+    "parameters": [
+     {
+      "name": "reload_models",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "Retry loading models that previously failed",
+       "default": false,
+       "title": "Reload Models"
+      },
+      "description": "Retry loading models that previously failed"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/auth/register": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Register",
+    "operationId": "register_api_auth_register_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisterRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/auth/login": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Login",
+    "operationId": "login_api_auth_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/auth/me": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Me",
+    "operationId": "me_api_auth_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/optimize": {
+   "post": {
+    "tags": [
+     "pipeline"
+    ],
+    "summary": "Optimize",
+    "description": "Clean + compress (LLMLingua-2) + count tokens + estimate savings. No LLM generation.",
+    "operationId": "optimize_api_optimize_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OptimizeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OptimizationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/inference": {
+   "post": {
+    "tags": [
+     "pipeline"
+    ],
+    "summary": "Inference",
+    "description": "Send a prompt (raw, or a variant of a saved optimization) to the selected provider.",
+    "operationId": "inference_api_inference_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InferenceRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InferenceOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/optimize-and-run": {
+   "post": {
+    "tags": [
+     "pipeline"
+    ],
+    "summary": "Optimize And Run",
+    "description": "Full pipeline: optimize, generate baseline (cleaned prompt) and optimized (compressed prompt)\nresponses with identical settings, then evaluate quality according to `eval_mode`.",
+    "operationId": "optimize_and_run_api_optimize_and_run_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OptimizeAndRunRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OptimizationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/evaluate": {
+   "post": {
+    "tags": [
+     "pipeline"
+    ],
+    "summary": "Evaluate",
+    "description": "Evaluate a saved optimization. Generates any missing responses first (unless mode=prompt_only).\nWith `background=true` returns 202 + job id; poll GET /api/jobs/{job_id}.",
+    "operationId": "evaluate_api_evaluate_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EvaluateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QualityOut"
+        }
+       }
+      }
+     },
+     "202": {
+      "description": "Accepted",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/jobs/{job_id}": {
+   "get": {
+    "tags": [
+     "pipeline"
+    ],
+    "summary": "Job Status",
+    "operationId": "job_status_api_jobs__job_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Job Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tokens/count": {
+   "post": {
+    "tags": [
+     "pipeline"
+    ],
+    "summary": "Count Tokens",
+    "operationId": "count_tokens_api_tokens_count_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TokenCountRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenCountResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/history": {
+   "get": {
+    "tags": [
+     "history"
+    ],
+    "summary": "List History",
+    "operationId": "list_history_api_history_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "search",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Search"
+      }
+     },
+     {
+      "name": "provider",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "gemini",
+          "groq"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Provider"
+      }
+     },
+     {
+      "name": "date_from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Date From"
+      }
+     },
+     {
+      "name": "date_to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Date To"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     },
+     {
+      "name": "page_size",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Page Size"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HistoryPage"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/history/{item_id}": {
+   "get": {
+    "tags": [
+     "history"
+    ],
+    "summary": "Get History",
+    "operationId": "get_history_api_history__item_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Item Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OptimizationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "history"
+    ],
+    "summary": "Delete History",
+    "operationId": "delete_history_api_history__item_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Item Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/analytics": {
+   "get": {
+    "tags": [
+     "history"
+    ],
+    "summary": "Analytics",
+    "operationId": "analytics_api_analytics_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "period",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(day|week|month|year|all)$",
+       "default": "month",
+       "title": "Period"
+      }
+     },
+     {
+      "name": "provider",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "gemini",
+          "groq"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Provider"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/settings": {
+   "get": {
+    "tags": [
+     "settings"
+    ],
+    "summary": "Get Settings ",
+    "operationId": "get_settings__api_settings_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "patch": {
+    "tags": [
+     "settings"
+    ],
+    "summary": "Patch Settings",
+    "operationId": "patch_settings_api_settings_patch",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreferencesPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/settings/api-keys/{provider}": {
+   "put": {
+    "tags": [
+     "settings"
+    ],
+    "summary": "Put Api Key",
+    "operationId": "put_api_key_api_settings_api_keys__provider__put",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "provider",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "gemini",
+        "groq"
+       ],
+       "type": "string",
+       "title": "Provider"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApiKeyIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "settings"
+    ],
+    "summary": "Delete Api Key",
+    "operationId": "delete_api_key_api_settings_api_keys__provider__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "provider",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "gemini",
+        "groq"
+       ],
+       "type": "string",
+       "title": "Provider"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/providers": {
+   "get": {
+    "tags": [
+     "settings"
+    ],
+    "summary": "Providers",
+    "operationId": "providers_api_providers_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/providers/{provider}/models": {
+   "get": {
+    "tags": [
+     "settings"
+    ],
+    "summary": "Provider Models",
+    "description": "Live model list from the provider API (also validates the key); falls back to the catalog.",
+    "operationId": "provider_models_api_providers__provider__models_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "provider",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "gemini",
+        "groq"
+       ],
+       "type": "string",
+       "title": "Provider"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "ApiKeyIn": {
+    "properties": {
+     "api_key": {
+      "type": "string",
+      "maxLength": 512,
+      "minLength": 10,
+      "title": "Api Key"
+     }
+    },
+    "type": "object",
+    "required": [
+     "api_key"
+    ],
+    "title": "ApiKeyIn"
+   },
+   "EvaluateRequest": {
+    "properties": {
+     "temperature": {
+      "type": "number",
+      "maximum": 2.0,
+      "minimum": 0.0,
+      "title": "Temperature",
+      "default": 0.2
+     },
+     "max_output_tokens": {
+      "type": "integer",
+      "maximum": 32768.0,
+      "minimum": 1.0,
+      "title": "Max Output Tokens",
+      "default": 1024
+     },
+     "system_prompt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 10000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "System Prompt"
+     },
+     "optimization_id": {
+      "type": "integer",
+      "title": "Optimization Id"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "full",
+       "economy",
+       "prompt_only"
+      ],
+      "title": "Mode",
+      "default": "full"
+     },
+     "regenerate": {
+      "type": "boolean",
+      "title": "Regenerate",
+      "default": false
+     },
+     "background": {
+      "type": "boolean",
+      "title": "Background",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "optimization_id"
+    ],
+    "title": "EvaluateRequest"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "HistoryItem": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "provider": {
+      "type": "string",
+      "title": "Provider"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "preview": {
+      "type": "string",
+      "title": "Preview"
+     },
+     "original_tokens": {
+      "type": "integer",
+      "title": "Original Tokens"
+     },
+     "compressed_tokens": {
+      "type": "integer",
+      "title": "Compressed Tokens"
+     },
+     "tokens_saved": {
+      "type": "integer",
+      "title": "Tokens Saved"
+     },
+     "compression_percentage": {
+      "type": "number",
+      "title": "Compression Percentage"
+     },
+     "compression_method": {
+      "type": "string",
+      "title": "Compression Method"
+     },
+     "token_count_exact": {
+      "type": "boolean",
+      "title": "Token Count Exact"
+     },
+     "has_inference": {
+      "type": "boolean",
+      "title": "Has Inference"
+     },
+     "has_quality": {
+      "type": "boolean",
+      "title": "Has Quality"
+     },
+     "overall_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Overall Score"
+     },
+     "estimated_cost_saved": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimated Cost Saved"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "created_at",
+     "provider",
+     "model",
+     "preview",
+     "original_tokens",
+     "compressed_tokens",
+     "tokens_saved",
+     "compression_percentage",
+     "compression_method",
+     "token_count_exact",
+     "has_inference",
+     "has_quality",
+     "overall_score",
+     "estimated_cost_saved"
+    ],
+    "title": "HistoryItem"
+   },
+   "HistoryPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/HistoryItem"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "page_size": {
+      "type": "integer",
+      "title": "Page Size"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "page",
+     "page_size"
+    ],
+    "title": "HistoryPage"
+   },
+   "InferenceOut": {
+    "properties": {
+     "provider": {
+      "type": "string",
+      "title": "Provider"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "temperature": {
+      "type": "number",
+      "title": "Temperature"
+     },
+     "max_output_tokens": {
+      "type": "integer",
+      "title": "Max Output Tokens"
+     },
+     "baseline": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LLMResponseOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "optimized": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LLMResponseOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "errors": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Errors"
+     }
+    },
+    "type": "object",
+    "required": [
+     "provider",
+     "model",
+     "temperature",
+     "max_output_tokens"
+    ],
+    "title": "InferenceOut"
+   },
+   "InferenceRequest": {
+    "properties": {
+     "temperature": {
+      "type": "number",
+      "maximum": 2.0,
+      "minimum": 0.0,
+      "title": "Temperature",
+      "default": 0.2
+     },
+     "max_output_tokens": {
+      "type": "integer",
+      "maximum": 32768.0,
+      "minimum": 1.0,
+      "title": "Max Output Tokens",
+      "default": 1024
+     },
+     "system_prompt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 10000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "System Prompt"
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "gemini",
+       "groq"
+      ],
+      "title": "Provider"
+     },
+     "model": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/\\-]{0,127}$",
+      "title": "Model"
+     },
+     "prompt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prompt"
+     },
+     "optimization_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Optimization Id"
+     },
+     "variant": {
+      "type": "string",
+      "enum": [
+       "compressed",
+       "cleaned",
+       "original"
+      ],
+      "title": "Variant",
+      "default": "compressed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "provider",
+     "model"
+    ],
+    "title": "InferenceRequest"
+   },
+   "JobOut": {
+    "properties": {
+     "job_id": {
+      "type": "string",
+      "title": "Job Id"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "running",
+       "succeeded",
+       "failed"
+      ],
+      "title": "Status"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "type": "object",
+    "required": [
+     "job_id",
+     "status"
+    ],
+    "title": "JobOut"
+   },
+   "LLMResponseOut": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "provider": {
+      "type": "string",
+      "title": "Provider"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "input_tokens": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Input Tokens"
+     },
+     "output_tokens": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Output Tokens"
+     },
+     "reasoning_tokens": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reasoning Tokens"
+     },
+     "latency_ms": {
+      "type": "number",
+      "title": "Latency Ms"
+     },
+     "finish_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finish Reason"
+     },
+     "usage_source": {
+      "type": "string",
+      "title": "Usage Source"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text",
+     "provider",
+     "model",
+     "input_tokens",
+     "output_tokens",
+     "latency_ms",
+     "finish_reason",
+     "usage_source"
+    ],
+    "title": "LLMResponseOut"
+   },
+   "LoginRequest": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password"
+    ],
+    "title": "LoginRequest"
+   },
+   "OptimizationOut": {
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "created_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created At"
+     },
+     "original_prompt": {
+      "type": "string",
+      "title": "Original Prompt"
+     },
+     "cleaned_prompt": {
+      "type": "string",
+      "title": "Cleaned Prompt"
+     },
+     "compressed_prompt": {
+      "type": "string",
+      "title": "Compressed Prompt"
+     },
+     "provider": {
+      "type": "string",
+      "title": "Provider"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "tokens": {
+      "$ref": "#/components/schemas/TokenStatsOut"
+     },
+     "compression": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Compression"
+     },
+     "cleaning": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Cleaning"
+     },
+     "eco": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Eco"
+     },
+     "diff": {
+      "items": {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Diff"
+     },
+     "timings": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Timings"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings"
+     },
+     "inference": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/InferenceOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "quality": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/QualityOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "created_at",
+     "original_prompt",
+     "cleaned_prompt",
+     "compressed_prompt",
+     "provider",
+     "model",
+     "tokens",
+     "compression",
+     "cleaning",
+     "eco",
+     "diff",
+     "timings",
+     "warnings"
+    ],
+    "title": "OptimizationOut"
+   },
+   "OptimizeAndRunRequest": {
+    "properties": {
+     "temperature": {
+      "type": "number",
+      "maximum": 2.0,
+      "minimum": 0.0,
+      "title": "Temperature",
+      "default": 0.2
+     },
+     "max_output_tokens": {
+      "type": "integer",
+      "maximum": 32768.0,
+      "minimum": 1.0,
+      "title": "Max Output Tokens",
+      "default": 1024
+     },
+     "system_prompt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 10000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "System Prompt"
+     },
+     "rate": {
+      "type": "number",
+      "maximum": 0.95,
+      "minimum": 0.1,
+      "title": "Rate",
+      "description": "Target fraction of tokens to keep",
+      "default": 0.5
+     },
+     "min_tokens_kept": {
+      "type": "integer",
+      "maximum": 100000.0,
+      "minimum": 0.0,
+      "title": "Min Tokens Kept",
+      "description": "Absolute floor on retained tokens",
+      "default": 0
+     },
+     "preserve_terms": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 50,
+      "title": "Preserve Terms"
+     },
+     "preserve_constraints": {
+      "type": "boolean",
+      "title": "Preserve Constraints",
+      "default": true
+     },
+     "preserve_entities": {
+      "type": "boolean",
+      "title": "Preserve Entities",
+      "default": true
+     },
+     "remove_fillers": {
+      "type": "boolean",
+      "title": "Remove Fillers",
+      "default": true
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt"
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "gemini",
+       "groq"
+      ],
+      "title": "Provider",
+      "default": "gemini"
+     },
+     "model": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/\\-]{0,127}$",
+      "title": "Model",
+      "default": "gemini-2.5-flash"
+     },
+     "save": {
+      "type": "boolean",
+      "title": "Save",
+      "default": true
+     },
+     "run_baseline": {
+      "type": "boolean",
+      "title": "Run Baseline",
+      "default": true
+     },
+     "eval_mode": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "full",
+         "economy",
+         "prompt_only"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Eval Mode",
+      "default": "economy"
+     }
+    },
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "title": "OptimizeAndRunRequest"
+   },
+   "OptimizeRequest": {
+    "properties": {
+     "rate": {
+      "type": "number",
+      "maximum": 0.95,
+      "minimum": 0.1,
+      "title": "Rate",
+      "description": "Target fraction of tokens to keep",
+      "default": 0.5
+     },
+     "min_tokens_kept": {
+      "type": "integer",
+      "maximum": 100000.0,
+      "minimum": 0.0,
+      "title": "Min Tokens Kept",
+      "description": "Absolute floor on retained tokens",
+      "default": 0
+     },
+     "preserve_terms": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 50,
+      "title": "Preserve Terms"
+     },
+     "preserve_constraints": {
+      "type": "boolean",
+      "title": "Preserve Constraints",
+      "default": true
+     },
+     "preserve_entities": {
+      "type": "boolean",
+      "title": "Preserve Entities",
+      "default": true
+     },
+     "remove_fillers": {
+      "type": "boolean",
+      "title": "Remove Fillers",
+      "default": true
+     },
+     "prompt": {
+      "type": "string",
+      "title": "Prompt"
+     },
+     "provider": {
+      "type": "string",
+      "enum": [
+       "gemini",
+       "groq"
+      ],
+      "title": "Provider",
+      "default": "gemini"
+     },
+     "model": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/\\-]{0,127}$",
+      "title": "Model",
+      "default": "gemini-2.5-flash"
+     },
+     "save": {
+      "type": "boolean",
+      "title": "Save",
+      "default": true
+     }
+    },
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "title": "OptimizeRequest"
+   },
+   "PreferencesPatch": {
+    "properties": {
+     "default_provider": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "gemini",
+         "groq"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Default Provider"
+     },
+     "default_models": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Default Models"
+     },
+     "default_rate": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 0.95,
+        "minimum": 0.1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Default Rate"
+     },
+     "default_temperature": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 2.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Default Temperature"
+     },
+     "default_max_output_tokens": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 32768.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Default Max Output Tokens"
+     },
+     "default_eval_mode": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "full",
+         "economy",
+         "prompt_only"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Default Eval Mode"
+     },
+     "preserve_constraints": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preserve Constraints"
+     },
+     "preserve_entities": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preserve Entities"
+     },
+     "remove_fillers": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remove Fillers"
+     },
+     "use_provider_token_count": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Use Provider Token Count"
+     },
+     "judge_provider": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "gemini",
+         "groq"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Judge Provider"
+     },
+     "judge_model": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/\\-]{0,127}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Judge Model"
+     },
+     "eco": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "boolean"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Eco"
+     },
+     "pricing_overrides": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "additionalProperties": {
+          "type": "number"
+         },
+         "type": "object"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pricing Overrides"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "PreferencesPatch"
+   },
+   "QualityOut": {
+    "properties": {
+     "mode": {
+      "type": "string",
+      "title": "Mode"
+     },
+     "semantic_similarity": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Semantic Similarity"
+     },
+     "instruction_preservation": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Instruction Preservation"
+     },
+     "relevance": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Relevance"
+     },
+     "factual_consistency": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Factual Consistency"
+     },
+     "completeness": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Completeness"
+     },
+     "overall_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Overall Score"
+     },
+     "verdict": {
+      "type": "string",
+      "title": "Verdict"
+     },
+     "prompt_similarity": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prompt Similarity"
+     },
+     "prompt_level_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prompt Level Score"
+     },
+     "constraint_retention": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Constraint Retention"
+     },
+     "sources": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Sources"
+     },
+     "judge": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Judge"
+     },
+     "missing": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Missing"
+     },
+     "errors": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Errors"
+     },
+     "disclaimer": {
+      "type": "string",
+      "title": "Disclaimer",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "mode",
+     "semantic_similarity",
+     "instruction_preservation",
+     "relevance",
+     "factual_consistency",
+     "completeness",
+     "overall_score",
+     "verdict"
+    ],
+    "title": "QualityOut"
+   },
+   "RegisterRequest": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 256,
+      "minLength": 8,
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password"
+    ],
+    "title": "RegisterRequest"
+   },
+   "TokenCountRequest": {
+    "properties": {
+     "texts": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Texts"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "gemini",
+         "groq"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/\\-]{0,127}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model"
+     }
+    },
+    "type": "object",
+    "required": [
+     "texts"
+    ],
+    "title": "TokenCountRequest"
+   },
+   "TokenCountResponse": {
+    "properties": {
+     "counts": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Counts"
+     },
+     "method": {
+      "type": "string",
+      "title": "Method"
+     },
+     "exact": {
+      "type": "boolean",
+      "title": "Exact"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "counts",
+     "method",
+     "exact",
+     "note"
+    ],
+    "title": "TokenCountResponse"
+   },
+   "TokenResponse": {
+    "properties": {
+     "access_token": {
+      "type": "string",
+      "title": "Access Token"
+     },
+     "token_type": {
+      "type": "string",
+      "title": "Token Type",
+      "default": "bearer"
+     },
+     "user": {
+      "$ref": "#/components/schemas/UserOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "access_token",
+     "user"
+    ],
+    "title": "TokenResponse"
+   },
+   "TokenStatsOut": {
+    "properties": {
+     "original_tokens": {
+      "type": "integer",
+      "title": "Original Tokens"
+     },
+     "cleaned_tokens": {
+      "type": "integer",
+      "title": "Cleaned Tokens"
+     },
+     "compressed_tokens": {
+      "type": "integer",
+      "title": "Compressed Tokens"
+     },
+     "tokens_saved": {
+      "type": "integer",
+      "title": "Tokens Saved"
+     },
+     "cleaning_saved": {
+      "type": "integer",
+      "title": "Cleaning Saved"
+     },
+     "compression_saved": {
+      "type": "integer",
+      "title": "Compression Saved"
+     },
+     "reduction_percentage": {
+      "type": "number",
+      "title": "Reduction Percentage"
+     },
+     "method": {
+      "type": "string",
+      "title": "Method"
+     },
+     "exact": {
+      "type": "boolean",
+      "title": "Exact"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "original_tokens",
+     "cleaned_tokens",
+     "compressed_tokens",
+     "tokens_saved",
+     "cleaning_saved",
+     "compression_saved",
+     "reduction_percentage",
+     "method",
+     "exact",
+     "note"
+    ],
+    "title": "TokenStatsOut"
+   },
+   "UserOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "created_at"
+    ],
+    "title": "UserOut"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  },
+  "securitySchemes": {
+   "HTTPBearer": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ }
+}
